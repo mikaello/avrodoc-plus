@@ -27,7 +27,7 @@
     "@types/node": "24.19.2",
     "@types/nunjucks": "3.2.6",
     "eslint": "10.15.0",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "express": "5.3.0",
     "glob": "13.0.6",
     "globals": "17.12.0",

@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "Outer",
+  "fields": [
+    {
+      "name": "a",
+      "type": {
+        "type": "record",
+        "name": "A",
+        "namespace": "com.example",
+        "fields": [
+          {
+            "name": "code",
+            "type": {
+              "type": "enum",
+              "name": "Code",
+              "namespace": "",
+              "symbols": ["X", "Y"]
+            }
+          }
+        ]
+      }
+    },
+    { "name": "b", "type": "Code" }
+  ]
+}

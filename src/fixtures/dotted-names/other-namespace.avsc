@@ -1,0 +1,21 @@
+{
+  "type": "record",
+  "name": "Outer",
+  "namespace": "org.other",
+  "fields": [
+    {
+      "name": "nested",
+      "type": {
+        "type": "record",
+        "name": "com.example.Inner",
+        "fields": [
+          {
+            "name": "code",
+            "type": { "type": "enum", "name": "Code", "symbols": ["X"] }
+          },
+          { "name": "ref", "type": "com.example.Code" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 // @ts-check
 
+import { effectiveNamespace } from "./namespace.js";
+
 const PRIMITIVE_TYPES = new Set([
   "null",
   "boolean",
@@ -47,7 +49,7 @@ function extractTypeInfo(json) {
       return;
     }
 
-    const currentNamespace = schema.namespace ?? namespace;
+    const currentNamespace = effectiveNamespace(schema, namespace);
     if (
       schema.type === "record" ||
       schema.type === "error" ||
@@ -91,7 +93,7 @@ function extractTypeInfo(json) {
     }
     if (typeof schema !== "object") return;
 
-    const currentNamespace = schema.namespace ?? namespace;
+    const currentNamespace = effectiveNamespace(schema, namespace);
     if (schema.type === "record" || schema.type === "error") {
       for (const field of schema.fields || []) {
         scanReferenced(field.type, currentNamespace);

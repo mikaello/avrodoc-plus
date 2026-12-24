@@ -1,5 +1,7 @@
 // @ts-nocheck -- dynamic Avro schema parsing; was not type-checked in its original location (public/js/schema.js)
 
+import { effectiveNamespace } from "./namespace.js";
+
 /**
  * Server-side schema parser ported from public/js/schema.js
  *
@@ -422,7 +424,7 @@ function parseAvroSchema(options, shared_types, schema_json, filename) {
             path
           );
         }
-        schema.namespace = schema.namespace ?? namespace;
+        schema.namespace = effectiveNamespace(schema, namespace);
         defineNamedType(schema, path);
         schema.fields.forEach((field) => {
           field.type = parseSchema(
@@ -447,7 +449,7 @@ function parseAvroSchema(options, shared_types, schema_json, filename) {
             path
           );
         }
-        schema.namespace = schema.namespace ?? namespace;
+        schema.namespace = effectiveNamespace(schema, namespace);
         defineNamedType(schema, path);
         return decorate(schema);
       } else if (schema.type === "fixed") {
@@ -459,7 +461,7 @@ function parseAvroSchema(options, shared_types, schema_json, filename) {
             path
           );
         }
-        schema.namespace = schema.namespace ?? namespace;
+        schema.namespace = effectiveNamespace(schema, namespace);
         defineNamedType(schema, path);
         return decorate(schema);
       } else if (schema.type === "array") {

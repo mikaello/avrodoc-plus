@@ -68,7 +68,10 @@ function extractTypeInfo(json) {
     }
 
     if (schema.protocol) {
-      const protocolNamespace = schema.namespace ?? namespace;
+      const protocolNamespace = effectiveNamespace(
+        { name: schema.protocol, namespace: schema.namespace },
+        namespace,
+      );
       for (const type of schema.types || []) {
         scanDefined(type, protocolNamespace);
       }
@@ -106,7 +109,10 @@ function extractTypeInfo(json) {
     }
 
     if (schema.protocol) {
-      const protocolNamespace = schema.namespace ?? namespace;
+      const protocolNamespace = effectiveNamespace(
+        { name: schema.protocol, namespace: schema.namespace },
+        namespace,
+      );
       for (const type of schema.types || []) {
         scanReferenced(type, protocolNamespace);
       }

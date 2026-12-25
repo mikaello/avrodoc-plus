@@ -526,6 +526,7 @@ function parseAvroSchema(options, shared_types, schema_json, filename) {
   function parseProtocol(protocol) {
     protocol.type = "protocol";
     protocol.name = protocol.protocol;
+    protocol.namespace = effectiveNamespace(protocol, undefined);
     protocol.types = (protocol.types ?? []).map((type) =>
       parseSchema(type, protocol.namespace, "types"),
     );

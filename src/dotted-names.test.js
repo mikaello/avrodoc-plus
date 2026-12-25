@@ -6,7 +6,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { createAvroDoc } from "./avrodoc.js";
-import { extractTypeInfo } from "./schema_order.js";
+import {
+  extractTypeInfo,
+  sortSchemataDependencyOrder,
+} from "./schema_order.js";
+import { buildAvroDocContext } from "./schema_parser.js";
 
 function fixture(name) {
   return fileURLToPath(
@@ -57,3 +61,59 @@ for (const [name, title] of [
     assert.deepEqual([...referenced], []);
   });
 }
+
+test("a protocol fullname supplies the namespace for its types and messages", () => {
+  const json = {
+    protocol: "com.example.P",
+    types: [{ type: "enum", name: "Code", symbols: ["X"] }],
+    messages: {
+      getCode: { request: [], response: "com.example.Code" },
+      echo: { request: [{ name: "code", type: "Code" }], response: "Code" },
+    },
+  };
+
+  const context = buildAvroDocContext([{ filename: "p.avpr", json }]);
+  assert.ok(context.by_qualified_name["com.example.Code"]);
+  assert.equal(context.protocols[0].namespace, "com.example");
+});
+
+test("dependency scanning ignores a conflicting namespace on a dotted protocol", () => {
+  const { defined, referenced } = extractTypeInfo({
+    protocol: "com.example.P",
+    namespace: "org.other",
+    types: [{ type: "enum", name: "Code", symbols: ["X"] }],
+    messages: {
+      lookup: { request: [{ name: "key", type: "Key" }], response: "Code" },
+    },
+  });
+
+  assert.deepEqual([...defined], ["com.example.Code"]);
+  assert.deepEqual([...referenced], ["com.example.Key"]);
+});
+
+test("protocol name metadata does not change cross-file dependencies", () => {
+  const protocol = {
+    filename: "p.avpr",
+    json: {
+      protocol: "P",
+      namespace: "com.example",
+      name: "metadata.Other",
+      types: [{ type: "fixed", name: "Key", size: 1 }],
+      messages: {
+        lookup: { request: [{ name: "key", type: "Key" }], response: "Code" },
+      },
+    },
+  };
+  const code = {
+    filename: "code.avsc",
+    json: { type: "enum", name: "com.example.Code", symbols: ["X"] },
+  };
+
+  const sorted = sortSchemataDependencyOrder([protocol, code]);
+  assert.equal(sorted[0], code);
+  assert.deepEqual(
+    [...extractTypeInfo(protocol.json).defined],
+    ["com.example.Key"],
+  );
+  assert.doesNotThrow(() => buildAvroDocContext(sorted));
+});

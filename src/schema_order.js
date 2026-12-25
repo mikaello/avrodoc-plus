@@ -1,5 +1,7 @@
 // @ts-check
 
+import { effectiveNamespace } from "./namespace.js";
+
 const PRIMITIVE_TYPES = new Set([
   "null",
   "boolean",
@@ -47,27 +49,28 @@ function extractTypeInfo(json) {
       return;
     }
 
-    const currentNamespace = schema.namespace || namespace;
     if (
       schema.type === "record" ||
       schema.type === "error" ||
       schema.type === "enum" ||
       schema.type === "fixed"
     ) {
+      const currentNamespace = effectiveNamespace(schema, namespace);
       const name = qualifiedName(schema.name, currentNamespace);
       if (name) defined.add(name);
       for (const field of schema.fields || []) {
         scanDefined(field.type, currentNamespace);
       }
     } else if (schema.type === "array") {
-      scanDefined(schema.items, currentNamespace);
+      scanDefined(schema.items, namespace);
     } else if (schema.type === "map") {
-      scanDefined(schema.values, currentNamespace);
+      scanDefined(schema.values, namespace);
     }
 
     if (schema.protocol) {
+      const protocolNamespace = schema.namespace ?? namespace;
       for (const type of schema.types || []) {
-        scanDefined(type, currentNamespace);
+        scanDefined(type, protocolNamespace);
       }
     }
   }
@@ -91,28 +94,29 @@ function extractTypeInfo(json) {
     }
     if (typeof schema !== "object") return;
 
-    const currentNamespace = schema.namespace || namespace;
     if (schema.type === "record" || schema.type === "error") {
+      const currentNamespace = effectiveNamespace(schema, namespace);
       for (const field of schema.fields || []) {
         scanReferenced(field.type, currentNamespace);
       }
     } else if (schema.type === "array") {
-      scanReferenced(schema.items, currentNamespace);
+      scanReferenced(schema.items, namespace);
     } else if (schema.type === "map") {
-      scanReferenced(schema.values, currentNamespace);
+      scanReferenced(schema.values, namespace);
     }
 
     if (schema.protocol) {
+      const protocolNamespace = schema.namespace ?? namespace;
       for (const type of schema.types || []) {
-        scanReferenced(type, currentNamespace);
+        scanReferenced(type, protocolNamespace);
       }
       for (const message of Object.values(schema.messages || {})) {
         for (const parameter of message.request || []) {
-          scanReferenced(parameter.type, currentNamespace);
+          scanReferenced(parameter.type, protocolNamespace);
         }
-        scanReferenced(message.response, currentNamespace);
+        scanReferenced(message.response, protocolNamespace);
         for (const error of message.errors || []) {
-          scanReferenced(error, currentNamespace);
+          scanReferenced(error, protocolNamespace);
         }
       }
     }

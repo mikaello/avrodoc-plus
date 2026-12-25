@@ -163,15 +163,6 @@ function sortSchemataDependencyOrder(schemata) {
       typeToProviders.get(reference)?.forEach((providerIndex) => {
         if (providerIndex !== index) dependencies[index].add(providerIndex);
       });
-
-      if (!reference.includes(".")) {
-        typeToProviders.forEach((providerIndices, qualifiedName) => {
-          if (!qualifiedName.endsWith("." + reference)) return;
-          providerIndices.forEach((providerIndex) => {
-            if (providerIndex !== index) dependencies[index].add(providerIndex);
-          });
-        });
-      }
     });
   });
 

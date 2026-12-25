@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractTypeInfo } from "./schema_order.js";
+import { buildAvroDocContext } from "./schema_parser.js";
+import {
+  extractTypeInfo,
+  sortSchemataDependencyOrder,
+} from "./schema_order.js";
 
 test("arrays and maps pass on the enclosing namespace, not their own namespace attribute", () => {
   const unnamed = { namespace: "org.other" };
@@ -37,4 +41,43 @@ test("arrays and maps pass on the enclosing namespace, not their own namespace a
     "com.example.Outer",
   ]);
   assert.deepEqual([...referenced], []);
+});
+
+test("a global Code reference does not create a cycle with namespaced Code types", () => {
+  const globalCode = {
+    filename: "code.avsc",
+    json: { type: "enum", name: "Code", symbols: ["X"] },
+  };
+  const holder = {
+    filename: "holder.avsc",
+    json: {
+      type: "record",
+      name: "Holder",
+      fields: [
+        { name: "code", type: "Code" },
+        {
+          name: "item",
+          type: { type: "fixed", name: "com.example.Item", size: 1 },
+        },
+      ],
+    },
+  };
+  const namespacedCodes = ["com.example", "org.other"].map((namespace) => ({
+    filename: namespace + ".avsc",
+    json: {
+      type: "record",
+      namespace,
+      name: "Code",
+      fields: [{ name: "item", type: "com.example.Item" }],
+    },
+  }));
+
+  const sorted = sortSchemataDependencyOrder([
+    ...namespacedCodes,
+    holder,
+    globalCode,
+  ]);
+  assert.equal(sorted[0], globalCode);
+  assert.equal(sorted[1], holder);
+  assert.doesNotThrow(() => buildAvroDocContext(sorted));
 });

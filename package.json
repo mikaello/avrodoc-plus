@@ -1,10 +1,12 @@
 {
   "name": "@mikaello/avrodoc-plus",
   "description": "Documentation tool for Avro schemas. Forked from https://github.com/leosilvadev/avrodoc-plus.",
-  "version": "3.0.2",
+  "version": "3.1.0-alpha.1",
   "author": "mikaello https://github.com/mikaello",
   "type": "module",
-  "bin": "./bin/avrodoc-plus.js",
+  "bin": {
+    "avrodoc-plus": "bin/avrodoc-plus.js"
+  },
   "scripts": {
     "start": "node src/cli.js",
     "server": "node app.js",
@@ -19,6 +21,9 @@
     "esbuild": "0.28.2",
     "marked": "18.0.14",
     "nunjucks": "3.2.4"
+  },
+  "optionalDependencies": {
+    "@mikaello/avdl-wasi": "0.1.0-alpha.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -39,6 +44,10 @@
   "prettier": {},
   "engines": {
     "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
   },
   "license": "Apache-2.0"
 }

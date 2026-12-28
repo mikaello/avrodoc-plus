@@ -11,25 +11,30 @@
 
 import { createAvroDoc } from "./avrodoc.js";
 import fs from "fs";
-import path from "path";
 import { parseArgs } from "node:util";
 
 const usage = `USAGE:
     avrodoc-plus [FLAGS] [OPTIONS] [AVRO FILES...]
 
 FLAGS:
-        --ignore-invalid     Ignore avsc files that can not be parsed as JSON (instead of quiting)
+        --ignore-invalid          Skip input files with invalid Avro JSON.
 
 OPTIONS:
-    -i, --input <folder>          Pass in a source folder that will recursively parsed and crawled for avsc files
+    -i, --input <folder>          Recursively scan a folder for .avsc files.
     -o, --output <file>           The file where the generated doc should be written to
         --title <title>           The title that will be used in the generated HTML page, defaults to "Avrodoc".
     -s, --style <file>            Your own CSS file, used to override specific styles of your generated page
         --annotation-fields <f>   Comma-separated list of annotation keys to show in field tables.
                                   Defaults to "logicalType,aliases,order".
 
+AVRO IDL OPTIONS (Node.js 24+):
+        --idl                     Include .avdl files in the --input scan.
+        --import-dir <folder>     Extra directory to search when an Avro IDL import
+                                  can't be resolved relative to the importing file.
+                                  May be repeated.
+
 ARGS:
-    <AVRO FILES>...          If not --input is given, you can specify individual AVRO files here
+    <AVRO FILES>...               Individual .avsc, .avpr, or .avdl files.
 
 EXAMPLES:
     avrodoc-plus --ignore-invalid --input ./schemas --output avrodoc.html --title "My First Avrodoc"
@@ -46,6 +51,8 @@ const { values: argv, positionals } = parseArgs({
     title: { type: "string" },
     style: { type: "string", short: "s" },
     "ignore-invalid": { type: "boolean", default: false },
+    idl: { type: "boolean", default: false },
+    "import-dir": { type: "string", multiple: true },
     "annotation-fields": { type: "string" },
   },
 });
@@ -59,8 +66,8 @@ if (argv.help || (positionals.length === 0 && !argv.input && !argv.output)) {
 let inputFiles = [];
 
 if (argv.input) {
-  console.debug("Collecting all avsc files from root folder ", argv.input);
-  inputFiles = inputFiles.concat(collectInputFiles(argv.input));
+  console.debug("Collecting Avro files from root folder", argv.input);
+  inputFiles = inputFiles.concat(collectInputFiles(argv.input, argv.idl));
 }
 
 if (positionals.length > 0) {
@@ -88,46 +95,41 @@ if (inputFiles.length === 0) {
   process.exit(1);
 }
 
-createAvroDoc(
-  pageTitle ?? "Avrodoc",
-  extraCssFile ? [extraCssFile] : [],
-  inputFiles,
-  outputFile,
-  ignoreInvalidSchemas,
-  annotationFields,
-);
+try {
+  await createAvroDoc(
+    pageTitle ?? "Avrodoc",
+    extraCssFile ? [extraCssFile] : [],
+    inputFiles,
+    outputFile,
+    ignoreInvalidSchemas,
+    annotationFields,
+    { importDirs: argv["import-dir"] },
+  );
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
 
 //private stuff
 
 /**
- * Steps through the given folder and recursively collects all avsc files.
- * @param {string} folder the input folder to iterate and gather all found *.avsc files
- * @returns {Array<string>} the list with all found inputfiles
+ * Recursively collect .avsc files and optionally .avdl files.
+ * @param {string} folder
+ * @param {boolean} includeIdl
+ * @returns {string[]}
  */
-function collectInputFiles(folder) {
-  let files = new Array();
-  const resolvedFolder = path.resolve(process.cwd(), folder);
-  console.debug("Input dir: ", folder);
-  console.debug("Resolved folder: ", resolvedFolder);
-  let dirEntries = fs.readdirSync(resolvedFolder, {
-    withFileTypes: true,
-  });
-  console.debug("DirEntries: ", dirEntries);
-  dirEntries.forEach((entry) => {
-    console.debug("Current entry: ", entry);
-    if (entry.isFile()) {
-      let file = folder + "/" + entry.name;
-      console.debug("adding file", file);
-      if (file.endsWith(".avsc")) {
-        files.push(file);
-      } else {
-        console.debug(`Ignoring ${file}, not an avro schema file (.avsc)`);
-      }
-    } else if (entry.isDirectory()) {
-      let subfolder = folder + "/" + entry.name;
-      console.debug("Digging into ", subfolder);
-      files.push(...collectInputFiles(subfolder));
+function collectInputFiles(folder, includeIdl) {
+  const files = [];
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    const file = folder + "/" + entry.name;
+    if (entry.isDirectory()) {
+      files.push(...collectInputFiles(file, includeIdl));
+    } else if (
+      entry.isFile() &&
+      (file.endsWith(".avsc") || (includeIdl && file.endsWith(".avdl")))
+    ) {
+      files.push(file);
     }
-  });
+  }
   return files;
 }

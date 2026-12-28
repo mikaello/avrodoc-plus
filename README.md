@@ -20,6 +20,25 @@ Or without installation:
 npx @mikaello/avrodoc-plus -i source -o out.html
 ```
 
+## Avro IDL (alpha)
+
+Avro IDL support requires Node.js 24 or newer and the optional `@mikaello/avdl-wasi` dependency, which npm installs by default. It supports protocols (including RPC messages), Avro 1.12 standalone `schema` declarations, and files containing only named types.
+
+Use `--idl` to include `.avdl` files when scanning a directory alongside `.avsc` files. Explicit `.avdl` file arguments are detected automatically.
+
+```bash
+avrodoc-plus --idl --input ./schemas --output avrodoc.html
+avrodoc-plus ./schemas/events.avdl ./schemas/user.avsc --output avrodoc.html
+```
+
+Avro IDL imports are resolved relative to the importing `.avdl` file by default. Use `--import-dir` when IDL imports need additional search directories, for example when shared types live in a separate directory. You can repeat the option for multiple directories.
+
+```bash
+avrodoc-plus --idl --input ./schemas --import-dir ./shared --output avrodoc.html
+```
+
+IDL compilation errors stop the build. `--ignore-invalid` applies to invalid JSON input.
+
 ## Options
 
 ```text
@@ -27,18 +46,24 @@ USAGE:
     avrodoc-plus [FLAGS] [OPTIONS] [AVRO FILES...]
 
 FLAGS:
-        --ignore-invalid     Ignore avsc files that can not be parsed as JSON (instead of quiting)
+        --ignore-invalid          Skip input files with invalid Avro JSON.
 
 OPTIONS:
-    -i, --input <folder>          Pass in a source folder that will recursively parsed and crawled for avsc files
+    -i, --input <folder>          Recursively scan a folder for .avsc files.
     -o, --output <file>           The file where the generated doc should be written to
         --title <title>           The title that will be used in the generated HTML page, defaults to "Avrodoc".
     -s, --style <file>            Your own CSS file, appended after the default styles to override specific styles
         --annotation-fields <f>   Comma-separated list of annotation keys to show in field tables.
                                   Defaults to "logicalType,aliases,order".
 
+AVRO IDL OPTIONS (Node.js 24+):
+        --idl                     Include .avdl files in the --input scan.
+        --import-dir <folder>     Extra directory to search when an Avro IDL import
+                                  can't be resolved relative to the importing file.
+                                  May be repeated.
+
 ARGS:
-    <AVRO FILES>...          If not --input is given, you can specify individual AVRO files here
+    <AVRO FILES>...               Individual .avsc, .avpr, or .avdl files.
 
 EXAMPLES:
     avrodoc-plus --ignore-invalid --input ./schemas --output avrodoc.html --title "My First Avrodoc"

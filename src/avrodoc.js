@@ -15,6 +15,7 @@ import path from "path";
  * @param {string} outputfile the html file that should be written
  * @param {boolean} [ignoreInvalid] whether to ignore invalid JSON files
  * @param {string[]} [annotationFields] allowlist of annotation keys to show in field tables
+ * @param {{ importDirs?: string[] }} [idlOptions] additional directories for resolving IDL imports
  * @returns {Promise<void>}
  */
 async function createAvroDoc(
@@ -24,14 +25,40 @@ async function createAvroDoc(
   outputfile,
   ignoreInvalid,
   annotationFields,
+  { importDirs } = {},
 ) {
   console.debug(`Creating ${outputfile} from `, inputfiles);
-  let schemata = inputfiles
-    .map((filename) => {
+  const avdl = inputfiles.some((filename) => filename.endsWith(".avdl"))
+    ? await loadIdlCompiler()
+    : undefined;
+  /** @type {Array<{filename: string, json: unknown}>} */
+  const schemata = [];
+  for (const filename of inputfiles) {
+    if (avdl && filename.endsWith(".avdl")) {
+      try {
+        const { documents, warnings } = await avdl.compileIdlDocuments(
+          path.resolve(filename),
+          { displayFilename: filename, importDirs },
+        );
+        for (const warning of warnings) {
+          console.warn(warning.rendered || warning.message);
+        }
+        schemata.push(...documents);
+      } catch (error) {
+        if (!(error instanceof avdl.AvdlCompileError)) throw error;
+        for (const warning of error.warnings) {
+          console.warn(warning.rendered || warning.message);
+        }
+        throw new Error(
+          `Could not compile Avro IDL file ${filename}\n${error.rendered || error.message}`,
+          { cause: error },
+        );
+      }
+    } else {
       const json = readJSON(filename, ignoreInvalid);
-      return json != null ? { json, filename } : null;
-    })
-    .filter((s) => s != null);
+      if (json != null) schemata.push({ json, filename });
+    }
+  }
 
   const html = await topLevelHTML(title, extra_css_files, {
     inline: true,
@@ -41,7 +68,26 @@ async function createAvroDoc(
   return await writeAvroDoc(outputfile, html);
 }
 
-// private stuf
+async function loadIdlCompiler() {
+  if (Number(process.versions.node.split(".")[0]) < 24) {
+    throw new Error("Avro IDL support requires Node.js 24 or newer.");
+  }
+  try {
+    return await import("@mikaello/avdl-wasi");
+  } catch (error) {
+    if (!(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ERR_MODULE_NOT_FOUND"
+    )) {
+      throw error;
+    }
+    throw new Error(
+      "Avro IDL support requires @mikaello/avdl-wasi. Reinstall @mikaello/avrodoc-plus with optional dependencies enabled.",
+      { cause: error },
+    );
+  }
+}
 
 /**
  * @param {string} output

@@ -29,7 +29,7 @@ OPTIONS:
 
 AVRO IDL OPTIONS (Node.js 24+):
         --idl                     Include .avdl files in the --input scan.
-        --import-dir <folder>     Extra directory to search when an Avro IDL import
+        --idl-import-dir <folder> Extra directory to search when an Avro IDL import
                                   can't be resolved relative to the importing file.
                                   May be repeated.
 
@@ -52,7 +52,7 @@ const { values: argv, positionals } = parseArgs({
     style: { type: "string", short: "s" },
     "ignore-invalid": { type: "boolean", default: false },
     idl: { type: "boolean", default: false },
-    "import-dir": { type: "string", multiple: true },
+    "idl-import-dir": { type: "string", multiple: true },
     "annotation-fields": { type: "string" },
   },
 });
@@ -103,7 +103,7 @@ try {
     outputFile,
     ignoreInvalidSchemas,
     annotationFields,
-    { importDirs: argv["import-dir"] },
+    { importDirs: argv["idl-import-dir"] },
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

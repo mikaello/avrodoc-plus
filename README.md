@@ -31,10 +31,10 @@ avrodoc-plus --idl --input ./schemas --output avrodoc.html
 avrodoc-plus ./schemas/events.avdl ./schemas/user.avsc --output avrodoc.html
 ```
 
-Avro IDL imports are resolved relative to the importing `.avdl` file by default. Use `--import-dir` when IDL imports need additional search directories, for example when shared types live in a separate directory. You can repeat the option for multiple directories.
+Avro IDL imports are resolved relative to the importing `.avdl` file by default. Use `--idl-import-dir` when IDL imports need additional search directories, for example when shared types live in a separate directory. You can repeat the option for multiple directories.
 
 ```bash
-avrodoc-plus --idl --input ./schemas --import-dir ./shared --output avrodoc.html
+avrodoc-plus --idl --input ./schemas --idl-import-dir ./shared --output avrodoc.html
 ```
 
 IDL compilation errors stop the build. `--ignore-invalid` applies to invalid JSON input.
@@ -58,7 +58,7 @@ OPTIONS:
 
 AVRO IDL OPTIONS (Node.js 24+):
         --idl                     Include .avdl files in the --input scan.
-        --import-dir <folder>     Extra directory to search when an Avro IDL import
+        --idl-import-dir <folder> Extra directory to search when an Avro IDL import
                                   can't be resolved relative to the importing file.
                                   May be repeated.
 

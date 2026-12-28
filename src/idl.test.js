@@ -55,7 +55,7 @@ test("directory scans without --idl keep using JSON only", (t) => {
 });
 
 test(
-  "--idl mixes nested IDL with JSON and accepts repeated import directories",
+  "--idl mixes nested IDL with JSON and accepts repeated --idl-import-dir flags",
   { skip: !supportsIdl },
   (t) => {
     const { run, readOutput } = setup(t);
@@ -63,9 +63,9 @@ test(
       "--input",
       "schemas",
       "--idl",
-      "--import-dir",
+      "--idl-import-dir",
       "imports/other",
-      "--import-dir",
+      "--idl-import-dir",
       "imports/types",
       "--output",
       "docs.html",
@@ -97,7 +97,7 @@ test(
 
     const valid = run(
       filename,
-      "--import-dir",
+      "--idl-import-dir",
       "imports/types",
       "--output",
       "docs.html",

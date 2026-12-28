@@ -73,6 +73,7 @@ async function loadIdlCompiler() {
     throw new Error("Avro IDL support requires Node.js 24 or newer.");
   }
   try {
+    // @ts-ignore npm omits this optional package on Node.js 22.
     return await import("@mikaello/avdl-wasi");
   } catch (error) {
     if (!(
